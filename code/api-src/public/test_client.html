@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Video Game API Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            background: #eeeeee;
+            padding: 20px;
+        }
+        button, input, select, textarea {
+            padding: 8px;
+            margin: 5px;
+        }
+        pre {
+            background: white;
+            padding: 20px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+        textarea {
+            width: 90%;
+            height: 100px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Video Game REST API</h1>
+    <p>ASE 230 - Project 2</p>
+
+    <h2>Authentication</h2>
+    <input id="email" value="demo@example.com">
+    <input id="password" type="password" value="password123">
+    <button onclick="login()">Login</button>
+    <button onclick="logout()">Logout</button>
+
+    <h2>Public Endpoints</h2>
+    <button onclick="request('GET','games')">All Games</button>
+    <button onclick="request('GET','games/1')">Game by ID</button>
+    <button onclick="request('GET','games/genre/Action')">Genre</button>
+    <button onclick="request('GET','games/platform/PC')">Platform</button>
+    <button onclick="request('GET','games/rating/M')">Rating</button>
+    <button onclick="request('GET','games/search/Skyrim')">Search</button>
+    <button onclick="request('GET','games/recent')">Recent Games</button>
+
+    <h2>Protected Endpoints</h2>
+    <input id="gameId" type="number" min="1" placeholder="Game ID">
+    <br>
+    <textarea id="data">{"title":"Test Game","genre":"Action","platform":"PC","rating":"T","release_year":2026}</textarea>
+    <br>
+    <button onclick="writeGame('POST')">Create Game</button>
+    <button onclick="writeGame('PUT')">Update Game</button>
+    <button onclick="writeGame('DELETE')">Delete Game</button>
+
+    <h2>API Response</h2>
+    <pre id="output">Select an endpoint.</pre>
+
+    <script>
+        let token = '';
+        const output = document.getElementById('output');
+
+        async function request(method, endpoint, data) {
+            const headers = {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            };
+
+            if (token) {
+                headers.Authorization = 'Bearer ' + token;
+            }
+
+            try {
+                const response = await fetch('/api/' + endpoint, {
+                    method,
+                    headers,
+                    body: data ? JSON.stringify(data) : undefined
+                });
+
+                const result = await response.json();
+                const displayed = result.token
+                    ? {message: 'Login successful'}
+                    : result;
+
+                output.textContent = 'HTTP ' + response.status +
+                    '\n' + JSON.stringify(displayed, null, 2);
+
+                return {ok: response.ok, result};
+            } catch (error) {
+                output.textContent = error.message;
+                return {ok: false};
+            }
+        }
+
+        async function login() {
+            const response = await request('POST', 'login', {
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            });
+
+            if (response.ok) {
+                token = response.result.token;
+            }
+        }
+
+        async function logout() {
+            const response = await request('POST', 'logout');
+            if (response.ok) token = '';
+        }
+
+        function writeGame(method) {
+            const id = document.getElementById('gameId').value;
+
+            if (method !== 'POST' && !id) {
+                output.textContent = 'Enter a game ID.';
+                return;
+            }
+
+            const endpoint = method === 'POST' ? 'games' : 'games/' + id;
+
+            try {
+                const data = method === 'DELETE' ? undefined :
+                    JSON.parse(document.getElementById('data').value);
+
+                request(method, endpoint, data);
+            } catch (error) {
+                output.textContent = 'Invalid JSON.';
+            }
+        }
+    </script>
+</body>
+</html>

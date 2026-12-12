@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+code/laravel/
+code/laravel-backup-*/
+code/game-api/
+vendor/
+node_modules/
+presentation/public/
+presentation/resources/_gen/
+.hugo_build.lock
+*.backup
+*.zip
+.DS_Store
+__MACOSX/
